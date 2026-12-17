@@ -2,11 +2,13 @@
   "schema_version": 1,
   "product": "RoomPrompt",
   "channel": "stable",
-  "status": "waiting_for_first_release_asset",
-  "latest_version": "2.9.0",
-  "tag_name": "v2.9.0",
-  "asset_name": "RoomPrompt_2.9.0_OneClick_Studio.rbz",
-  "release_url": "https://github.com/caiogama0994-hash/RoomPrompt-Updates/releases/latest",
-  "sha256": "90f8f187e2f001af350d4bebd04c2adbed108d352209cb58e8a99ba217af4e3f",
-  "note": "RBZ validated locally. Attach this exact asset to the first public release; the GitHub Actions workflow will verify it and refresh this manifest after publication."
+  "status": "published",
+  "latest_version": "2.9.1",
+  "tag_name": "v2.9.1",
+  "asset_name": "RoomPrompt_2.9.1_HotReload.rbz",
+  "release_url": "https://github.com/caiogama0994-hash/RoomPrompt-Updates/releases/tag/v2.9.1",
+  "download_url": "https://github.com/caiogama0994-hash/RoomPrompt-Updates/releases/download/v2.9.1/RoomPrompt_2.9.1_HotReload.rbz",
+  "sha256": "423f0bf6348352f4947af32a80e13c8cd261664f89cc281cb1ad4a8e716d5c01",
+  "minimum_version": "2.9.0",
+  "note": "RoomPrompt 2.9.1 published. Includes experimental in-session reload; restart may still be required for some changes."
 }
