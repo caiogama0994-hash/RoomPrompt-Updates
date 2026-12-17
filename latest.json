@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "product": "RoomPrompt",
+  "channel": "stable",
+  "status": "waiting_for_first_release",
+  "latest_version": "2.9.0",
+  "tag_name": "v2.9.0",
+  "asset_name": "RoomPrompt_2.9.0_OneClick_Studio.rbz",
+  "release_url": "https://github.com/caiogama0994-hash/RoomPrompt-Updates/releases/latest",
+  "sha256": null,
+  "note": "The updater in RoomPrompt 2.9.0 currently checks GitHub Releases directly. Publish the first release with the RBZ asset; the release workflow will calculate SHA-256 and replace this manifest."
+}
