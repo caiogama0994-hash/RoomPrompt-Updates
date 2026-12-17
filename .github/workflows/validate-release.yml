@@ -1,0 +1,100 @@
+name: Validate RoomPrompt release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag to validate
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-publish-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out update repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG="$INPUT_TAG"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "A release tag is required." >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Download and validate RBZ asset
+        id: asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/roomprompt-release"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "RoomPrompt*.rbz" --dir "$RUNNER_TEMP/roomprompt-release"
+          mapfile -t FILES < <(find "$RUNNER_TEMP/roomprompt-release" -maxdepth 1 -type f -name 'RoomPrompt*.rbz')
+          if [ "${#FILES[@]}" -ne 1 ]; then
+            echo "Expected exactly one RoomPrompt*.rbz release asset; found ${#FILES[@]}." >&2
+            exit 1
+          fi
+          RBZ="${FILES[0]}"
+          unzip -t "$RBZ"
+          unzip -Z1 "$RBZ" | grep -qx 'room_prompt.rb'
+          SHA256="$(sha256sum "$RBZ" | awk '{print $1}')"
+          ASSET_NAME="$(basename "$RBZ")"
+          VERSION="${TAG#v}"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Update latest.json
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.asset.outputs.version }}
+          SHA256: ${{ steps.asset.outputs.sha256 }}
+          ASSET_NAME: ${{ steps.asset.outputs.asset_name }}
+        run: |
+          python - <<'PY'
+          import json, os
+          data = {
+            "schema_version": 1,
+            "product": "RoomPrompt",
+            "channel": "stable",
+            "status": "published",
+            "latest_version": os.environ["VERSION"],
+            "tag_name": os.environ["TAG"],
+            "asset_name": os.environ["ASSET_NAME"],
+            "release_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/{os.environ['TAG']}",
+            "sha256": os.environ["SHA256"]
+          }
+          with open("latest.json", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+          PY
+
+      - name: Commit manifest
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json
+          if git diff --cached --quiet; then
+            echo "Manifest already matches this release."
+          else
+            git commit -m "Publish RoomPrompt $TAG manifest"
+            git push
+          fi
